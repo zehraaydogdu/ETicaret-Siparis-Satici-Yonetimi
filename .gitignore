@@ -1,0 +1,19 @@
+# Olist ham verisi GitHub'a yüklenmez (büyük + lisans gereği kaynak gösterilir)
+data/
+*.csv
+*.zip
+
+# Python
+__pycache__/
+.venv/
+*.pyc
+
+# Kişisel notlar (GitHub'a gitmez)
+GITHUB_YUKLEME.md
+
+# Eski Streamlit paneli (artık kullanılmıyor)
+eski_streamlit/
+
+# Editör / sistem
+.vscode/
+Thumbs.db
