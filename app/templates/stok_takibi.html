@@ -1,0 +1,72 @@
+{% extends 'taban.html' %}
+{% from '_parcalar.html' import baslik, tablo, kart, cizgi, urun_arama, ilan_listesi, arama_gizli %}
+{% block baslik %}Stok takibi{% endblock %}
+{% block icerik %}
+{{ baslik('Depo', 'Stok takibi',
+          'Stok hiçbir zaman elle değiştirilmez: giriş sp_StokEkle, sayım sp_StokSayimDuzelt ile yapılır ve her hareket kayda geçer.') }}
+
+{% if ilan %}
+  <div class="secilen">
+    <span><b>{{ ilan.UrunAdi }}</b> — {{ ilan.MagazaAdi }}</span>
+    <a class="dugme" href="{{ url_for('stok_takibi', **arama) }}">Başka ürün seç</a>
+  </div>
+
+  {# Stok rafı: stok eklenince koliler rafa düşer, azalınca arabaya uçar #}
+  <div data-animasyon="raf" data-veri='{{ raf | tojson }}'></div>
+
+  {# Üç ayrı form; hepsi aynı adrese POST eder, "islem" alanı hangisinin gönderildiğini söyler #}
+  <div class="uc-sutun">
+    <form method="post" class="kutu">
+      <h3>Stok ekle</h3>
+      <input type="hidden" name="ilan" value="{{ ilan_id }}">
+      {{ arama_gizli(arama) }}
+      <input type="hidden" name="islem" value="ekle">
+      <label>Miktar <input type="number" name="miktar" min="1" value="10"></label>
+      <label>Açıklama <input name="aciklama" value="Yeni sevkiyat geldi"></label>
+      <button class="dugme ana">Ekle</button>
+    </form>
+    <form method="post" class="kutu">
+      <h3>Sayım düzelt</h3>
+      <input type="hidden" name="ilan" value="{{ ilan_id }}">
+      {{ arama_gizli(arama) }}
+      <input type="hidden" name="islem" value="sayim">
+      {# Varsayılan değer = sistemdeki stok (yanlışlıkla 0'a çekilmesin) #}
+      <label>Depoda sayılan adet <input type="number" name="sayilan" min="0" value="{{ ilan.StokMiktari }}"></label>
+      <label>Açıklama <input name="aciklama" value="Depo sayımı"></label>
+      <button class="dugme">Düzelt</button>
+    </form>
+    <form method="post" class="kutu">
+      <h3>Fiyat güncelle</h3>
+      <input type="hidden" name="ilan" value="{{ ilan_id }}">
+      {{ arama_gizli(arama) }}
+      <input type="hidden" name="islem" value="fiyat">
+      <label>Yeni fiyat (R$) <input type="number" name="fiyat" min="0.01" step="0.01" value="{{ '%.2f' | format(ilan.BirimFiyat) }}"></label>
+      <button class="dugme">Güncelle</button>
+    </form>
+  </div>
+
+  <div class="kartlar">
+    {{ kart('Stok', ilan.StokMiktari | sayi) }}
+    {{ kart('Kritik seviye', ilan.KritikStok | sayi) }}
+    {{ kart('Durum', ilan.StokDurumu) }}
+    {{ kart('Fiyat (R$)', ilan.BirimFiyat | sayi(2)) }}
+  </div>
+
+  <section class="kutu">
+    <h2>Stok seyri <small>(her hareketten sonraki stok)</small></h2>
+    {{ cizgi(grafik) }}
+  </section>
+
+  <section class="kutu">
+    <h2>Stok hareketleri <small>(en yenisi üstte)</small></h2>
+    {{ tablo(gecmis, 360) }}
+  </section>
+{% else %}
+  {{ urun_arama(arama, sonuc, 'stok_takibi') }}
+{% endif %}
+
+<section class="kutu">
+  <h2>Kritik stoktaki ilanlar <small>(ilk 100)</small></h2>
+  {{ ilan_listesi(kritik, 'stok_takibi', arama, 360) }}
+</section>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'taban.html' %}
+{% from '_parcalar.html' import baslik, tablo %}
+{% block baslik %}Kayıtlar{% endblock %}
+{% block icerik %}
+{{ baslik('Denetim', 'Kim, ne zaman, neyi değiştirdi?',
+          'Bu kayıtları trigger\'lar yazar; stok hareketleri silinemez ve değiştirilemez.') }}
+
+<section class="kutu">
+  <h2>Son 50 stok hareketi</h2>
+  {{ tablo(hareketler, 420) }}
+</section>
+
+<section class="kutu">
+  <h2>Değişiklik logu <small>(fiyat, komisyon...)</small></h2>
+  {{ tablo(loglar, 320) }}
+</section>
+
+<section class="kutu">
+  <h2>Son sipariş durum değişiklikleri</h2>
+  {{ tablo(durum_gecmisi, 320) }}
+</section>
+{% endblock %}

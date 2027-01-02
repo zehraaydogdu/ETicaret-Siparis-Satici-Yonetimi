@@ -1,0 +1,10 @@
+{% extends 'taban.html' %}
+{% block baslik %}Hata{% endblock %}
+{% block icerik %}
+<div class="hata-sayfa">
+  <div class="buyuk-unlem">!</div>
+  <h1>{{ baslik }}</h1>
+  <p>{{ mesaj }}</p>
+  <a class="dugme" href="{{ url_for('ana_sayfa') }}">Ana sayfaya dön</a>
+</div>
+{% endblock %}

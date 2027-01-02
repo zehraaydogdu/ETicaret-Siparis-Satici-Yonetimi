@@ -1,0 +1,56 @@
+<!doctype html>
+{#
+  taban.html: Bütün sayfaların ortak iskeleti (üst menü, mesajlar, alt bilgi).
+  Diğer sayfalar en başta "extends taban.html" diyerek bunu kullanır ve
+  sadece "icerik" adlı bloğu kendileri doldurur.
+#}
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block baslik %}Pazaryeri{% endblock %} · Pazaryeri Yönetim Paneli</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='stil.css') }}">
+  <script src="{{ url_for('static', filename='animasyonlar.js') }}" defer></script>
+</head>
+<body>
+{% if kullanici %}
+  <!-- ÜST MENÜ: solda logo, ortada sadece bu rolün görebileceği sayfalar, sağda kullanıcı -->
+  <header class="ustbar">
+    <a class="marka" href="{{ url_for('ana_sayfa') }}">
+      <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="11" fill="#E4572E"/>
+        <path d="M8 11h4l4 15h14l3-10H14" fill="none" stroke="#FFFDF8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="18" cy="30.5" r="2.2" fill="#FFFDF8"/><circle cx="28" cy="30.5" r="2.2" fill="#FFFDF8"/>
+      </svg>
+      <span><b>Pazaryeri</b><small>Sipariş &amp; Satıcı Yönetimi</small></span>
+    </a>
+    <nav class="menu">
+      {% for ad, fonk in menu %}
+        <a href="{{ url_for(fonk) }}" class="{{ 'secili' if request.endpoint == fonk }}">{{ ad }}</a>
+      {% endfor %}
+    </nav>
+    <div class="kisi">
+      <span><b>{{ kullanici.rol }}</b><small>{{ kullanici.db_kullanici }}</small></span>
+      <a class="cikis" href="{{ url_for('cikis') }}">Çıkış</a>
+    </div>
+  </header>
+{% endif %}
+
+<main class="sayfa">
+  {# flash() ile gönderilen başarı / hata mesajları #}
+  {% with mesajlar = get_flashed_messages(with_categories=true) %}
+    {% for tur, metin in mesajlar %}
+      <div class="mesaj {{ tur }}">{{ metin }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% block icerik %}{% endblock %}
+</main>
+
+{% if kullanici %}
+  <footer class="altbilgi">Sunucu: {{ sunucu }} · Veritabanı: {{ veritabani_adi }} · Bağlı kullanıcı: {{ kullanici.db_kullanici }}</footer>
+{% endif %}
+</body>
+</html>

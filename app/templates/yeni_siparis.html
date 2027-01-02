@@ -1,0 +1,45 @@
+{% extends 'taban.html' %}
+{% from '_parcalar.html' import baslik, tablo, urun_arama, arama_gizli %}
+{% block baslik %}Yeni sipariş{% endblock %}
+{% block icerik %}
+{{ baslik('Sipariş', 'Yeni sipariş',
+          'Sipariş sp_SiparisOlustur prosedürüyle kaydedilir. Stoğu düşüren şey trigger\'dır; stok yetmezse transaction tüm siparişi geri alır.') }}
+
+{% if ilan %}
+  {# 2. adım: ürün seçildi, sipariş bilgileri girilir #}
+  <div class="secilen">
+    <span><b>{{ ilan.UrunAdi }}</b> — {{ ilan.MagazaAdi }} — Fiyat: <b>{{ ilan.BirimFiyat | sayi(2) }} R$</b></span>
+    <a class="dugme" href="{{ url_for('yeni_siparis', **arama) }}">Başka ürün seç</a>
+  </div>
+
+  {# Stok rafı animasyonu: sipariş verilince koliler arabaya uçar, stok yetmezse araba titrer #}
+  <div data-animasyon="raf" data-veri='{{ raf | tojson }}'></div>
+
+  {# Siparişi veren form: POST ile gönderilir #}
+  <form method="post" class="kutu form-izgara">
+    <input type="hidden" name="ilan" value="{{ d.ilan }}">
+    {{ arama_gizli(arama) }}
+    <label>Müşteri No (MusteriID) <input type="number" name="musteri" min="1" value="{{ d.musteri }}"></label>
+    <label>Adet <input type="number" name="adet" min="1" value="{{ d.adet }}"></label>
+    <label>Ödeme tipi
+      <select name="odeme">
+        {% for o in odeme_tipleri %}
+          <option value="{{ o.OdemeTipiID }}" {{ 'selected' if o.OdemeTipiID == d.odeme }}>{{ o.TipAdi }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Taksit sayısı <input type="number" name="taksit" min="1" max="24" value="{{ d.taksit }}"></label>
+    <button type="submit" class="dugme ana">Siparişi ver</button>
+  </form>
+
+  {% if hareketler %}
+    <section class="kutu">
+      <h2>Bu ilanın son stok hareketleri <small>(trigger tarafından yazıldı)</small></h2>
+      {{ tablo(hareketler) }}
+    </section>
+  {% endif %}
+{% else %}
+  {# 1. adım: ürün aranır ve listeden seçilir #}
+  {{ urun_arama(arama, sonuc, 'yeni_siparis') }}
+{% endif %}
+{% endblock %}

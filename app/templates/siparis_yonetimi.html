@@ -1,0 +1,47 @@
+{% extends 'taban.html' %}
+{% from '_parcalar.html' import baslik, tablo, kart %}
+{% block baslik %}Sipariş yönetimi{% endblock %}
+{% block icerik %}
+{{ baslik('Sipariş', 'Sipariş yönetimi',
+          'Durum değişiklikleri sp_SiparisDurumGuncelle ile yapılır; geçmişi trigger yazar. İptal edilince ürünler stoğa geri döner.') }}
+
+<form method="get" class="satir-form">
+  <label>Sipariş No (SiparisID) <input type="number" name="siparis" min="1" value="{{ siparis_id }}"></label>
+  <button class="dugme">Göster</button>
+</form>
+
+{% if ozet %}
+  {# Kargo yolculuğu: kamyonet sipariş durumları arasında ilerler #}
+  <div data-animasyon="yol" data-veri='{{ yol | tojson }}'></div>
+
+  <form method="post" class="satir-form kutu">
+    <input type="hidden" name="siparis" value="{{ siparis_id }}">
+    <label>Yeni durum
+      <select name="yeni_durum">
+        {% for durum in durumlar %}<option value="{{ durum.DurumID }}">{{ durum.DurumAdi }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit" name="islem" value="durum" class="dugme ana">Durumu güncelle</button>
+    <button type="submit" name="islem" value="iptal" class="dugme">Siparişi iptal et</button>
+  </form>
+
+  <div class="kartlar">
+    {{ kart('Durum', ozet.Durum) }}
+    {{ kart('Toplam tutar (R$)', ozet.ToplamTutar | sayi(2)) }}
+    {{ kart('Müşteri', ozet.MusteriID ~ ' (' ~ ozet.MusteriSehri ~ ')') }}
+    {{ kart('Sipariş tarihi', ozet.SiparisTarihi | hucre) }}
+  </div>
+
+  <div class="iki-sutun">
+    <section class="kutu"><h2>Ürünler</h2>{{ tablo(urunler) }}</section>
+    <section class="kutu"><h2>Durum geçmişi</h2>{{ tablo(gecmis) }}</section>
+  </div>
+{% else %}
+  <div class="mesaj hata">Bu numarada sipariş yok.</div>
+{% endif %}
+
+<section class="kutu">
+  <h2>Bekleyen (açık) siparişler <small>— filtreli index'i (IX_Siparisler_AcikSiparisler) kullanır</small></h2>
+  {{ tablo(acik_siparisler, 360) }}
+</section>
+{% endblock %}

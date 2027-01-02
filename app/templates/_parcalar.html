@@ -1,0 +1,115 @@
+{#
+  _parcalar.html: Sayfalarda tekrar tekrar kullandığımız küçük HTML parçaları (makrolar).
+  Bir makro, HTML üreten bir fonksiyon gibidir. Sayfalarda önce
+  "from _parcalar.html import tablo" ile alınır, sonra tablo(satirlar) diye çağrılır.
+#}
+
+{# Sayfa başlığı: küçük üst yazı, büyük başlık, açıklama #}
+{% macro baslik(ust, ana, alt='') %}
+  <div class="baslik">
+    <div class="ust">{{ ust }}</div>
+    <h1>{{ ana }}</h1>
+    {% if alt %}<p class="alt">{{ alt }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{# Veritabanından gelen satırları HTML tablosu olarak çizer #}
+{% macro tablo(satirlar, yukseklik=None) %}
+  {% if satirlar %}
+    <div class="tablo-kutu" {% if yukseklik %}style="max-height: {{ yukseklik }}px"{% endif %}>
+      <table>
+        <thead><tr>{% for sutun in satirlar[0].keys() %}<th>{{ sutun }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for satir in satirlar %}
+            <tr>{% for deger in satir.values() %}<td>{{ deger | hucre }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="bos">Kayıt yok.</p>
+  {% endif %}
+{% endmacro %}
+
+{# Küçük bilgi kartı (etiket + büyük değer) #}
+{% macro kart(etiket, deger) %}
+  <div class="kart"><span>{{ etiket }}</span><b>{{ deger }}</b></div>
+{% endmacro %}
+
+{# SVG çizgi grafiği (noktaları uygulama.py'deki cizgi_grafik() hesaplar) #}
+{% macro cizgi(g) %}
+  {% if g %}
+    <svg class="grafik" viewBox="0 0 {{ g.genislik }} {{ g.yukseklik }}" role="img">
+      {% for k in g.kilavuzlar %}
+        <line x1="{{ g.sol }}" x2="{{ g.sag }}" y1="{{ k.y }}" y2="{{ k.y }}" class="kilavuz"/>
+        <text x="{{ g.sol - 8 }}" y="{{ k.y + 4 }}" class="eksen" text-anchor="end">{{ k.metin }}</text>
+      {% endfor %}
+      <polygon points="{{ g.alan }}" class="alan"/>
+      <polyline points="{{ g.cizgi }}" class="cizgi"/>
+      <circle cx="{{ g.son[0] }}" cy="{{ g.son[1] }}" r="4" class="nokta"/>
+      {% for e in g.etiketler %}
+        <text x="{{ e.x }}" y="{{ g.taban + 20 }}" class="eksen" text-anchor="middle">{{ e.metin }}</text>
+      {% endfor %}
+    </svg>
+  {% endif %}
+{% endmacro %}
+
+{# İlan listesi: her satırın sonunda "Seç" düğmesi var. "hedef" = seçince açılacak sayfanın fonksiyon adı #}
+{% macro ilan_listesi(ilanlar, hedef, arama, yukseklik=None) %}
+  <div class="tablo-kutu" {% if yukseklik %}style="max-height: {{ yukseklik }}px"{% endif %}>
+    <table>
+      <thead><tr><th>Ürün</th><th>Kategori</th><th>Mağaza</th><th>Fiyat (R$)</th><th>Stok</th><th>Durum</th><th></th></tr></thead>
+      <tbody>
+        {% for i in ilanlar %}
+          <tr>
+            <td><b>{{ i.UrunAdi }}</b></td><td>{{ i.Kategori }}</td><td>{{ i.MagazaAdi }}</td>
+            <td>{{ i.BirimFiyat | sayi(2) }}</td><td>{{ i.StokMiktari | sayi }}</td><td>{{ i.StokDurumu }}</td>
+            <td><a class="dugme sec" href="{{ url_for(hedef, ilan=i.SaticiUrunID, **arama) }}">Seç</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+
+{# Ürün arama: kutu + kategori seçimi + sonuçlar + sayfa geçişi (Yeni sipariş ve Stok takibi kullanır) #}
+{% macro urun_arama(arama, sonuc, hedef) %}
+  <form method="get" class="satir-form">
+    <label class="genis-alan">Ürün ara
+      <input type="search" name="ara" value="{{ arama.ara }}" placeholder="Örnek: valiz, telefon, oyuncak" autofocus></label>
+    <label>Kategori
+      <select name="kategori" onchange="this.form.submit()">
+        <option value="">Tüm kategoriler</option>
+        {% for k in sonuc.kategoriler %}
+          <option value="{{ k.KategoriID }}" {{ 'selected' if k.KategoriID == arama.kategori }}>{{ k.KategoriAdiTR }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="dugme ana">Ara</button>
+    {% if arama.ara or arama.kategori %}<a class="dugme" href="{{ url_for(hedef) }}">Temizle</a>{% endif %}
+  </form>
+
+  {% if sonuc.ilanlar %}
+    <section class="kutu">
+      <h2>{{ sonuc.toplam | sayi }} ürün bulundu <small>(sayfa {{ arama.sayfa }} / {{ sonuc.sayfa_sayisi | sayi }})</small></h2>
+      {{ ilan_listesi(sonuc.ilanlar, hedef, arama) }}
+      <div class="sayfalama">
+        {% if arama.sayfa > 1 %}
+          <a class="dugme" href="{{ url_for(hedef, ara=arama.ara, kategori=arama.kategori, sayfa=arama.sayfa - 1) }}">Önceki</a>
+        {% endif %}
+        {% if arama.sayfa < sonuc.sayfa_sayisi %}
+          <a class="dugme" href="{{ url_for(hedef, ara=arama.ara, kategori=arama.kategori, sayfa=arama.sayfa + 1) }}">Sonraki</a>
+        {% endif %}
+      </div>
+    </section>
+  {% else %}
+    <div class="mesaj hata">Aramana uyan ürün bulunamadı. Başka bir kelime yaz ya da kategori seç.</div>
+  {% endif %}
+{% endmacro %}
+
+{# Form gönderilince arama seçimleri kaybolmasın diye gizli alanlar #}
+{% macro arama_gizli(arama) %}
+  <input type="hidden" name="ara" value="{{ arama.ara }}">
+  <input type="hidden" name="kategori" value="{{ arama.kategori or '' }}">
+  <input type="hidden" name="sayfa" value="{{ arama.sayfa }}">
+{% endmacro %}

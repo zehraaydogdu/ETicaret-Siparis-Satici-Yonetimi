@@ -1,0 +1,46 @@
+{% extends 'taban.html' %}
+{% from '_parcalar.html' import baslik, tablo, kart %}
+{% block baslik %}Satıcılar{% endblock %}
+{% block icerik %}
+{{ baslik('Satıcılar', 'Satıcı karnesi', 'Ciro, platform komisyonu, müşteri puanı ve geç teslim oranı tek tabloda.') }}
+
+{# method="get": seçim adres çubuğuna yazılır (/saticilar?siralama=puan) #}
+<form method="get" class="satir-form">
+  <label>Sıralama
+    <select name="siralama" onchange="this.form.submit()">
+      {% for anahtar, secenek in siralamalar.items() %}
+        <option value="{{ anahtar }}" {{ 'selected' if anahtar == siralama }}>{{ secenek[0] }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <input type="hidden" name="satici" value="{{ satici_id }}">
+</form>
+
+<section class="kutu">
+  <h2>İlk 50 satıcı <small>(en az 20 siparişi olanlar)</small></h2>
+  {{ tablo(liste, 360) }}
+</section>
+
+<section class="kutu">
+  <h2>Satıcı detayı</h2>
+  <form method="get" class="satir-form">
+    <input type="hidden" name="siralama" value="{{ siralama }}">
+    <label>Satıcı No (SaticiID) <input type="number" name="satici" min="1" value="{{ satici_id }}"></label>
+    <button class="dugme">Göster</button>
+  </form>
+
+  {% if karne %}
+    <p><b>{{ karne.MagazaAdi }}</b> — {{ karne.Sehir }} / {{ karne.Eyalet }}</p>
+    <div class="kartlar">
+      {{ kart('Ciro (R$)', karne.Ciro | sayi) }}
+      {{ kart('Platform komisyonu (R$)', karne.KomisyonTutari | sayi) }}
+      {{ kart('Ortalama puan', karne.OrtalamaPuan | sayi(2)) }}
+      {{ kart('Geç teslim %', karne.GecTeslimYuzdesi | sayi(1)) }}
+      {{ kart('Kritik ilan', karne.KritikIlanSayisi | sayi) }}
+    </div>
+    {{ tablo(urunler, 320) }}
+  {% else %}
+    <div class="mesaj hata">Bu numarada satıcı yok.</div>
+  {% endif %}
+</section>
+{% endblock %}

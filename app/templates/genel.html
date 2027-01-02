@@ -1,0 +1,48 @@
+{% extends 'taban.html' %}
+{% from '_parcalar.html' import cizgi %}
+{% block baslik %}Genel bakış{% endblock %}
+{% block icerik %}
+
+{# Vitrin: rakamlar sayarak artar, altta fareyle sürülen market arabası (static/animasyonlar.js) #}
+<div data-animasyon="vitrin" data-veri='{{ vitrin | tojson }}'></div>
+
+<div class="iki-sutun">
+  <section class="kutu">
+    <h2>Aylık ciro (R$)</h2>
+    {{ cizgi(grafik) }}
+    <p class="not">2017 Kasım zirvesi: Black Friday etkisi.</p>
+  </section>
+
+  <section class="kutu">
+    <h2>En çok ciro yapan 10 kategori</h2>
+    <div class="cubuklar">
+      {% for k in kategoriler %}
+        <div class="cubuk">
+          <span class="ad">{{ k.Kategori }}</span>
+          <span class="iz"><i style="--oran: {{ (k.Ciro / en_buyuk_kategori * 100) | round(1) }}%"></i></span>
+          <span class="deger">{{ k.Ciro | sayi }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="kutu">
+  <h2>Eyaletlere göre satış</h2>
+  <div class="tablo-kutu" style="max-height: 420px">
+    <table>
+      <thead><tr><th>Bölge</th><th>Eyalet</th><th>Müşteri</th><th>Sipariş</th><th>Ciro (R$)</th><th></th></tr></thead>
+      <tbody>
+        {% for e in eyaletler %}
+          <tr>
+            <td>{{ e.Bolge }}</td><td>{{ e.Eyalet }}</td>
+            <td>{{ e.MusteriSayisi | sayi }}</td><td>{{ e.SiparisSayisi | sayi }}</td>
+            <td>{{ e.Ciro | sayi }}</td>
+            <td class="mini-iz"><i style="--oran: {{ (e.Ciro / en_buyuk_eyalet * 100) | round(1) }}%"></i></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
